@@ -66,6 +66,56 @@
     return Array.isArray(q.options) && q.options.some((o) => Boolean(o.is_correct));
   }
 
+  function parseExternalMediaUrl(rawUrl) {
+    const clean = String(rawUrl || "").trim();
+    if (!clean) return null;
+
+    // 1. YouTube (watch, youtu.be, shorts, embed)
+    const ytMatch = clean.match(
+      /(?:youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
+    );
+    if (ytMatch) {
+      const vidId = ytMatch[1];
+      let startSec = 0;
+      const tMatch = clean.match(/[?&](?:t|start)=(\d+)/i);
+      if (tMatch) startSec = Number(tMatch[1]) || 0;
+      const embedUrl = `https://www.youtube-nocookie.com/embed/${vidId}?rel=0${startSec > 0 ? `&start=${startSec}` : ""}`;
+      return {
+        id: "yt_" + Date.now(),
+        url: embedUrl,
+        original_url: clean,
+        name: `YouTube (${vidId})`,
+        kind: "embed",
+        provider: "youtube",
+      };
+    }
+
+    // 2. Google Drive (/file/d/<ID>/..., open?id=<ID>, uc?id=<ID>)
+    const gdMatch =
+      clean.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i) ||
+      clean.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([A-Za-z0-9_-]+)/i);
+    if (gdMatch) {
+      const fileId = gdMatch[1];
+      return {
+        id: "gd_" + Date.now(),
+        url: `https://drive.google.com/file/d/${fileId}/preview`,
+        original_url: clean,
+        name: "Google Drive Video",
+        kind: "embed",
+        provider: "gdrive",
+      };
+    }
+
+    // 3. Direct video file (.mp4, .webm, .mov, .m4v, .ogg)
+    const isVid = /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(clean);
+    return {
+      id: "m_" + Date.now(),
+      url: clean,
+      name: clean.split("/").pop()?.split("?")[0] || "media",
+      kind: isVid ? "video" : "image",
+    };
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -366,19 +416,42 @@
       App.toast("เพิ่มสื่อลงในคำถามเรียบร้อยแล้ว", "success");
     },
 
-    addMediaByUrl() {
-      const url = prompt("วางลิงก์รูปภาพหรือวิดีโอ (.jpg, .png, .gif, .mp4, .webm):");
-      if (!url || !url.trim()) return;
-      const clean = url.trim();
-      const isVid = /\.(mp4|webm|mov|ogg)(\?|$)/i.test(clean);
-      this.currentQ.media.push({
-        id: "m_" + Date.now(),
-        url: clean,
-        name: clean.split("/").pop() || "media",
-        kind: isVid ? "video" : "image",
-      });
+    openMediaUrlModal() {
+      const dlg = document.getElementById("media-url-dialog");
+      const inp = document.getElementById("inp-media-url");
+      if (inp) inp.value = "";
+      if (dlg) dlg.showModal();
+      setTimeout(() => inp && inp.focus(), 50);
+    },
+
+    closeMediaUrlModal() {
+      const dlg = document.getElementById("media-url-dialog");
+      if (dlg && dlg.open) dlg.close();
+    },
+
+    commitMediaUrl() {
+      const inp = document.getElementById("inp-media-url");
+      const raw = inp ? inp.value.trim() : "";
+      if (!raw) {
+        App.toast("กรุณาวางลิงก์ YouTube, Google Drive หรือรูปภาพ/วิดีโอ", "warning");
+        return;
+      }
+      if (!/^https?:\/\//i.test(raw)) {
+        App.toast("ลิงก์ต้องขึ้นต้นด้วย https:// หรือ http://", "warning");
+        return;
+      }
+      const parsed = parseExternalMediaUrl(raw);
+      if (!parsed) return;
+      this.currentQ.media.push(parsed);
       this.isDirty = true;
+      this.closeMediaUrlModal();
       this.render();
+      const label = parsed.provider === "youtube" ? "วิดีโอ YouTube" : parsed.provider === "gdrive" ? "วิดีโอ Google Drive" : "สื่อจากลิงก์";
+      App.toast(`✅ เพิ่ม${label}ลงในคำถามแล้ว`, "success");
+    },
+
+    addMediaByUrl() {
+      this.openMediaUrlModal();
     },
 
     removeMedia(idx) {
@@ -663,8 +736,8 @@
                     }
 
                     const slideValid = isQuestionValid(slide);
-                    const imgCnt = (slide.media || []).filter((m) => m.kind !== "video").length;
-                    const vidCnt = (slide.media || []).filter((m) => m.kind === "video").length;
+                    const imgCnt = (slide.media || []).filter((m) => m.kind !== "video" && m.kind !== "embed").length;
+                    const vidCnt = (slide.media || []).filter((m) => m.kind === "video" || m.kind === "embed").length;
                     const hasClin = Boolean((slide.clinical_info || "").trim());
                     return `
                     <div class="slide-thumb ${idx === this.activeIndex ? "active" : ""} ${!slideValid && idx === this.activeIndex && this.highlightMissing ? "invalid" : ""}" data-slide-idx="${idx}">
@@ -766,8 +839,8 @@
                     <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
                       <span style="font-size:22px;">🖼️🎬</span>
                       <span style="font-weight:600;color:#463a68;">กล่องสื่อประกอบ (เพิ่มรูปภาพหรือคลิปวิดีโอได้ไม่จำกัด)</span>
-                      <button type="button" class="btn btn-outline btn-sm" id="btn-upload-media">📁 อัปโหลดรูป/วิดีโอ</button>
-                      <button type="button" class="btn btn-outline btn-sm" id="btn-url-media">🔗 วางลิงก์สื่อ</button>
+                      <button type="button" class="btn btn-outline btn-sm" id="btn-upload-media">📁 อัปโหลดรูปภาพ</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-url-media">🎬 วางลิงก์ YouTube / Google Drive</button>
                       <input type="file" id="studio-media-input" accept="image/*,video/*" multiple class="hidden" />
                     </div>
                     ${
@@ -778,7 +851,9 @@
                                 (m, mi) => `
                               <div class="media-item">
                                 ${
-                                  m.kind === "video"
+                                  m.kind === "embed"
+                                    ? `<iframe src="${escapeHtml(m.url)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+                                    : m.kind === "video"
                                     ? `<video src="${escapeHtml(m.url)}" controls preload="metadata"></video>`
                                     : `<img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || "media")}" loading="lazy" />`
                                 }
@@ -787,7 +862,7 @@
                               )
                               .join("")}
                           </div>`
-                        : `<div style="font-size:12.5px;color:#8e83ab;margin-top:6px;">ลากไฟล์รูปภาพ (ECG, CXR, Echo) หรือคลิปวิดีโอมาวางที่นี่ได้หลายไฟล์พร้อมกัน</div>`
+                        : `<div style="font-size:12.5px;color:#6c8489;margin-top:6px;">อัปโหลดรูปภาพ (EKG, CXR, CT) ได้ฟรีไม่จำกัด • หรือกดปุ่ม <strong>🎬 วางลิงก์ YouTube / Google Drive</strong> เพื่อใส่คลิป Echo/Ultrasound ฟรี!</div>`
                     }
                   </div>
 
@@ -955,6 +1030,30 @@
           </div>
         </div>
 
+        <!-- Media URL (YouTube / Google Drive / Direct Video or Image) Dialog -->
+        <dialog id="media-url-dialog" class="ql-modal" style="width:min(540px,94vw);">
+          <div class="modal-header">
+            <h2>🎬 เพิ่มวิดีโอจาก YouTube / Google Drive</h2>
+            <button type="button" style="color:#fff;font-size:20px;" onclick="Studio.closeMediaUrlModal()">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>วางลิงก์วิดีโอหรือรูปภาพ (URL)</label>
+              <input class="input" id="inp-media-url" placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/.../view" />
+            </div>
+            <div style="background:#f5fdfb;border:1.5px solid #d5f3eb;border-radius:12px;padding:12px 14px;font-size:13px;color:#2d4347;line-height:1.6;">
+              <div><strong>📌 วิธีใช้วิดีโอฟรี 100% (ไม่ต้องผูกบัตร Firebase):</strong></div>
+              <div>• <strong>YouTube:</strong> อัปโหลดคลิปแล้วตั้งค่าเป็น <em>ไม่เป็นสาธารณะ (Unlisted)</em> → คัดลอกลิงก์มาวางได้เลย (รองรับทั้ง <code>youtube.com/watch?v=...</code>, <code>youtu.be/...</code>, <code>shorts</code>)</div>
+              <div>• <strong>Google Drive:</strong> อัปโหลดไฟล์ MP4 → กด <em>แชร์</em> ตั้งเป็น <em>ทุกคนที่มีลิงก์ (Anyone with the link)</em> → คัดลอกลิงก์มาวางได้เลย</div>
+              <div>• <strong>ลิงก์ตรง:</strong> รองรับลิงก์ไฟล์ <code>.mp4</code>, <code>.webm</code>, <code>.jpg</code>, <code>.png</code> ด้วยเช่นกัน</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="Studio.closeMediaUrlModal()">ยกเลิก</button>
+            <button type="button" class="btn btn-primary" onclick="Studio.commitMediaUrl()">✅ เพิ่มลงคำถาม</button>
+          </div>
+        </dialog>
+
         <!-- Page-by-Page PDF Slide Import Dialog -->
         <dialog id="pdf-import-dialog" class="ql-modal">
           <div class="modal-header">
@@ -1038,6 +1137,15 @@
       const mediaInp = document.getElementById("studio-media-input");
       document.getElementById("btn-upload-media").addEventListener("click", () => mediaInp.click());
       document.getElementById("btn-url-media").addEventListener("click", () => this.addMediaByUrl());
+      const urlInp = document.getElementById("inp-media-url");
+      if (urlInp) {
+        urlInp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            this.commitMediaUrl();
+          }
+        });
+      }
       mediaInp.addEventListener("change", (e) => this.uploadMediaFiles(e.target.files));
       mediaDrop.addEventListener("dragover", (e) => {
         e.preventDefault();

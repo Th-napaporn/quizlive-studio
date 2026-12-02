@@ -351,7 +351,13 @@
                   </div>
                   <div class="host-media-strip">
                     ${(q.media || [])
-                      .map((m) => (m.kind === "video" ? `<video src="${escapeHtml(m.url)}" controls playsinline></video>` : `<img src="${escapeHtml(m.url)}" alt="media" />`))
+                      .map((m) =>
+                        m.kind === "embed"
+                          ? `<iframe src="${escapeHtml(m.url)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+                          : m.kind === "video"
+                          ? `<video src="${escapeHtml(m.url)}" controls playsinline loop></video>`
+                          : `<img src="${escapeHtml(m.url)}" alt="media" />`
+                      )
                       .join("")}
                   </div>
                   <div class="answer-counter-box">
