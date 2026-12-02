@@ -6,57 +6,57 @@
 :root {
   --font-main: "Kanit", "Sukhumvit Set", "Thonburi", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Pastel Brand Palette */
-  --purple-900: #5c469c;
-  --purple-800: #755bc2;
-  --purple-700: #8b72e8;
-  --purple-600: #9f87f5;
-  --purple-500: #b29df8;
-  --purple-100: #efeaff;
-  --purple-50: #f8f5ff;
+  /* Cute White & Pastel Hatyai Emergency Palette (Mint + Peach + Blush + Lavender) */
+  --purple-900: #1f6f6a;
+  --purple-800: #3aa89d;
+  --purple-700: #57c4b5;
+  --purple-600: #7cd4c7;
+  --purple-500: #a5e6dc;
+  --purple-100: #eafaf7;
+  --purple-50: #f5fdfb;
 
-  --pastel-pink: #ffb3c6;
-  --pastel-sky: #a5d8ff;
-  --pastel-mint: #a8f0d1;
-  --pastel-butter: #fff0a6;
-  --pastel-peach: #ffc9a3;
-  --pastel-lavender: #d8c8ff;
+  --pastel-pink: #ffb8d0;
+  --pastel-sky: #a8dcff;
+  --pastel-mint: #a8f0dc;
+  --pastel-butter: #fff2b2;
+  --pastel-peach: #ffcaa3;
+  --pastel-lavender: #dfd0ff;
 
-  /* Pastel 6 Answer Colors (Vibrant Pastel — Joyful & High Contrast) */
-  --ans-0: #ff7b89; /* Pastel Coral Pink ▲ */
-  --ans-0-dark: #e05666;
-  --ans-1: #5ea8ff; /* Pastel Sky Blue ◆ */
-  --ans-1-dark: #3b86e0;
-  --ans-2: #ffb84d; /* Pastel Sunny Apricot ● */
-  --ans-2-dark: #dd9327;
-  --ans-3: #4ec98b; /* Pastel Mint Green ■ */
-  --ans-3-dark: #31a56a;
-  --ans-4: #a77bf3; /* Pastel Lavender ★ */
-  --ans-4-dark: #8454d6;
-  --ans-5: #4bc7c7; /* Pastel Aqua Teal ⬟ */
-  --ans-5-dark: #2ea2a2;
+  /* Candy Pastel 6 Answer Colors */
+  --ans-0: #ff8598; /* Pastel Strawberry Pink ▲ */
+  --ans-0-dark: #e26478;
+  --ans-1: #6bb5ff; /* Pastel Baby Blue ◆ */
+  --ans-2: #ffbe63; /* Pastel Honey Peach ● */
+  --ans-1-dark: #4895e4;
+  --ans-2-dark: #e29938;
+  --ans-3: #57cfa2; /* Pastel Mint Green ■ */
+  --ans-3-dark: #38ad80;
+  --ans-4: #b58ef8; /* Pastel Cotton Lavender ★ */
+  --ans-4-dark: #9167de;
+  --ans-5: #5cd1d1; /* Pastel Aqua ⬟ */
+  --ans-5-dark: #3aacac;
 
-  /* Surfaces & Neutrals */
-  --bg-app: #f9f6ff;
+  /* Crisp Pure White Surfaces */
+  --bg-app: #ffffff;
   --bg-card: #ffffff;
-  --border: #e9e2f8;
-  --text-main: #2d234a;
-  --text-muted: #6e648a;
+  --border: #e6f4f1;
+  --text-main: #2d4347;
+  --text-muted: #6c8489;
 
   /* Status */
-  --orange-warn: #f97316;
+  --orange-warn: #fb923c;
   --orange-bg: #fff7ed;
   --green-ok: #16a34a;
   --green-bg: #dcfce7;
-  --red-err: #e11d48;
+  --red-err: #f43f5e;
   --red-bg: #ffe4e6;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --shadow-sm: 0 3px 10px rgba(107, 83, 179, 0.08);
-  --shadow-md: 0 10px 26px rgba(107, 83, 179, 0.12);
-  --shadow-lg: 0 18px 42px rgba(107, 83, 179, 0.18);
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --shadow-sm: 0 4px 12px rgba(87, 196, 181, 0.1);
+  --shadow-md: 0 12px 28px rgba(87, 196, 181, 0.14);
+  --shadow-lg: 0 18px 44px rgba(87, 196, 181, 0.18);
 }
 
 *, *::before, *::after {
@@ -237,17 +237,22 @@ button {
 }
 
 /* ==========================================================================
-   Landing / Auth Screen (Pastel Dream Gradient)
+   Landing / Auth Screen (Clean White Background + Cute Pastel Accents)
    ========================================================================== */
 
 .auth-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #e5dcff 0%, #ffe3f1 46%, #d7f0ff 100%);
+  background: #ffffff;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(168, 240, 220, 0.34) 0%, transparent 32%),
+    radial-gradient(circle at 88% 14%, rgba(255, 202, 163, 0.32) 0%, transparent 30%),
+    radial-gradient(circle at 84% 86%, rgba(255, 184, 208, 0.3) 0%, transparent 32%),
+    radial-gradient(circle at 16% 84%, rgba(168, 220, 255, 0.28) 0%, transparent 30%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 28px 20px;
   position: relative;
   overflow: hidden;
 }
@@ -255,7 +260,7 @@ button {
 .auth-bg-shape {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
+  background: linear-gradient(135deg, rgba(168, 240, 220, 0.26), rgba(255, 202, 163, 0.22));
   pointer-events: none;
 }
 
@@ -263,7 +268,7 @@ button {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 960px;
+  max-width: 940px;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: 28px;
@@ -277,77 +282,87 @@ button {
 }
 
 .auth-hero-card {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(16px);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: var(--radius-lg);
-  padding: 36px 32px;
+  background: #ffffff;
+  border: 2.5px solid #e4f6f2;
+  border-radius: 30px;
+  padding: 36px 30px;
   color: var(--text-main);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: var(--shadow-md);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+  box-shadow: 0 16px 40px rgba(87, 196, 181, 0.14);
 }
 
-.brand-logo {
+.hospital-hero-logo {
+  width: 215px;
+  max-width: 78%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 2px;
+  transition: transform 0.25s ease;
+}
+
+.hospital-hero-logo:hover {
+  transform: scale(1.03);
+}
+
+.cute-dept-pill {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 26px;
+  gap: 6px;
+  background: linear-gradient(135deg, #fff1e6, #ffe8f1);
+  color: #b85d38;
+  border: 1.5px solid #ffd7ba;
+  padding: 5px 16px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cute-app-title {
+  margin: 0;
+  font-size: 31px;
   font-weight: 800;
+  line-height: 1.2;
+  background: linear-gradient(135deg, #1f7a73 0%, #44b5a7 55%, #f59356 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   letter-spacing: -0.3px;
-  color: var(--purple-900);
 }
 
-.brand-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #ff9ebb, #a78bfa);
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(167, 139, 250, 0.35);
-}
-
-.hero-features {
-  list-style: none;
-  padding: 0;
-  margin: 22px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.hero-features li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: #3f3361;
+.cute-app-sub {
+  margin: -8px 0 4px;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .join-quick-box {
-  background: linear-gradient(135deg, #fff5fa, #f1edff);
-  border: 2px solid #e2d6ff;
-  border-radius: var(--radius-md);
-  padding: 18px;
+  width: 100%;
+  background: linear-gradient(135deg, #f3fcf9 0%, #fff7f0 100%);
+  border: 2px dashed #9ee2d4;
+  border-radius: 22px;
+  padding: 20px 18px;
+  margin-top: 6px;
 }
 
 .join-quick-box h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  color: var(--purple-900);
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #1f6f6a;
 }
 
 .auth-card {
-  background: rgba(255, 255, 255, 0.94);
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius-lg);
-  padding: 34px 32px;
-  box-shadow: var(--shadow-lg);
+  background: #ffffff;
+  border: 2.5px solid #f5eafd;
+  border-radius: 30px;
+  padding: 34px 30px;
+  box-shadow: 0 16px 40px rgba(181, 142, 248, 0.12);
 }
 
 .auth-tabs {
@@ -414,7 +429,7 @@ button {
 }
 
 .sidebar {
-  background: linear-gradient(180deg, #e7dfff 0%, #f7e4f8 52%, #dff2ff 100%);
+  background: linear-gradient(180deg, #f3fcf9 0%, #fff7f2 55%, #fef4fa 100%);
   color: var(--text-main);
   padding: 20px 14px;
   display: flex;
@@ -423,7 +438,7 @@ button {
   position: sticky;
   top: 0;
   height: 100vh;
-  border-right: 1.5px solid #e5dcf7;
+  border-right: 2px solid #e6f4f1;
 }
 
 .sidebar-brand {
@@ -557,9 +572,9 @@ button {
 
 .quiz-card-banner {
   height: 92px;
-  background: linear-gradient(135deg, #c9b6ff 0%, #ffb8d0 55%, #a7dbff 100%);
+  background: linear-gradient(135deg, #c6f3e8 0%, #ffe3cc 55%, #ffd9ea 100%);
   padding: 14px 18px;
-  color: #36255c;
+  color: #1f5c58;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -824,7 +839,10 @@ button {
 .studio-canvas {
   overflow-y: auto;
   padding: 20px 26px 40px;
-  background: linear-gradient(180deg, #f3ecff 0%, #fff4fa 45%, #f3faff 100%);
+  background: #ffffff;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(168, 240, 220, 0.22) 0%, transparent 32%),
+    radial-gradient(circle at 88% 85%, rgba(255, 202, 163, 0.22) 0%, transparent 34%);
   position: relative;
 }
 
@@ -1217,7 +1235,7 @@ dialog.ql-modal::backdrop {
 
 .modal-header {
   padding: 18px 22px;
-  background: linear-gradient(135deg, #9d85f2, #f497c2);
+  background: linear-gradient(135deg, #57c4b5, #ffab76);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1332,7 +1350,12 @@ dialog.ql-modal::backdrop {
 
 .live-stage {
   min-height: 100vh;
-  background: linear-gradient(145deg, #e7ddff 0%, #ffe6f2 45%, #daf1ff 100%);
+  background: #ffffff;
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(168, 240, 220, 0.34) 0%, transparent 32%),
+    radial-gradient(circle at 90% 12%, rgba(255, 202, 163, 0.32) 0%, transparent 30%),
+    radial-gradient(circle at 86% 88%, rgba(255, 184, 208, 0.28) 0%, transparent 34%),
+    radial-gradient(circle at 12% 86%, rgba(168, 220, 255, 0.28) 0%, transparent 32%);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
@@ -1359,7 +1382,7 @@ dialog.ql-modal::backdrop {
 }
 
 .live-pin-chip {
-  background: linear-gradient(135deg, #8b72e8, #a78bfa);
+  background: linear-gradient(135deg, #57c4b5, #ffab76);
   color: #fff;
   padding: 4px 14px;
   border-radius: 99px;
@@ -1822,7 +1845,11 @@ dialog.ql-modal::backdrop {
 
 .player-stage {
   min-height: 100vh;
-  background: linear-gradient(155deg, #e7ddff 0%, #ffe6f2 50%, #daf1ff 100%);
+  background: #ffffff;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(168, 240, 220, 0.36) 0%, transparent 34%),
+    radial-gradient(circle at 88% 18%, rgba(255, 202, 163, 0.32) 0%, transparent 32%),
+    radial-gradient(circle at 80% 88%, rgba(255, 184, 208, 0.32) 0%, transparent 34%);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
@@ -1975,7 +2002,7 @@ dialog.ql-modal::backdrop {
 }
 
 .report-table th {
-  background: linear-gradient(135deg, #8b72e8, #9d85f2);
+  background: linear-gradient(135deg, #57c4b5, #6bcbb8);
   color: #fff;
   padding: 12px 14px;
   text-align: left;

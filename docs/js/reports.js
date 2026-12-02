@@ -119,7 +119,7 @@
           <div class="print-only-header">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;">
               <div>
-                <div style="font-size:12px;color:#5c469c;font-weight:700;">QUIZLIVE STUDIO — OFFICIAL SESSION REPORT</div>
+                <div style="font-size:12px;color:#1f6f6a;font-weight:700;">EMERGENCY HATYAI QUIZ — OFFICIAL SESSION REPORT</div>
                 <h1 style="margin:2px 0 0;font-size:22px;color:#2d234a;">${escapeHtml(rep.quiz_title)}</h1>
               </div>
               <div style="text-align:right;font-size:12px;color:#6e648a;">

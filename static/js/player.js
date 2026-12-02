@@ -202,7 +202,10 @@
         this.container.innerHTML = `
           <div class="player-stage" style="padding:20px;">
             <div style="display:flex;justify-content:space-between;align-items:center;max-width:460px;width:100%;margin:0 auto 14px;">
-              <span style="font-size:20px;font-weight:800;color:#5c469c;">🎮 QuizLive — เข้าร่วมเกม</span>
+              <span style="font-size:18px;font-weight:800;color:#1f6f6a;display:inline-flex;align-items:center;gap:8px;">
+                <img src="/img/hatyai-logo.png" alt="" style="height:30px;width:auto;" />
+                Emergency Hatyai Quiz
+              </span>
               <button class="btn btn-outline btn-sm" id="btn-player-home">
                 ← หน้าหลัก
               </button>

@@ -153,26 +153,15 @@
 
           <div class="auth-wrapper">
             <div class="auth-hero-card">
-              <div>
-                <div class="brand-logo">
-                  <div class="brand-icon">⚡</div>
-                  <span>QuizLive Studio</span>
-                </div>
-                <h2 style="margin:18px 0 8px;font-size:24px;line-height:1.35;">
-                  แพลตฟอร์มสร้างควิซ & เล่นเกมตอบคำถามสดแบบ Kahoot
-                </h2>
-                <ul class="hero-features">
-                  <li><span>🎨</span><span><strong>Quiz Creator Studio:</strong> เก็บคำถามส่วนตัวแยกตามบัญชี นำเข้าไฟล์ PDF เป็นหน้าสไลด์แล้วแทรกคำถามคั่นระหว่างหน้าได้</span></li>
-                  <li><span>📲</span><span><strong>Live PIN & QR Code:</strong> ผู้เรียนสแกน QR หรือกรอก PIN 6 หลัก เลือก Avatar พร้อม Ranking อัตโนมัติ & โพเดียม 3 มิติ</span></li>
-                  <li><span>📊</span><span><strong>Report ครบวงจร:</strong> วิเคราะห์รายข้อ ส่งออก PDF (A4 ฟอนต์ Kanit), Excel (.xlsx) และ CSV ได้ทันที</span></li>
-                </ul>
-              </div>
+              <img src="./img/hatyai-logo.png" alt="ตราโรงพยาบาลหาดใหญ่" class="hospital-hero-logo" />
+              <div class="cute-dept-pill">🩺 กลุ่มงานเวชศาสตร์ฉุกเฉิน โรงพยาบาลหาดใหญ่</div>
+              <h1 class="cute-app-title">Emergency Hatyai Quiz</h1>
 
               <div class="join-quick-box">
-                <h3>📱 สำหรับนักเรียน / ผู้เข้าแข่งขัน</h3>
-                <div style="display:flex;gap:8px;">
-                  <input class="input" id="quick-pin-input" inputmode="numeric" maxlength="6" placeholder="กรอก Game PIN 6 หลัก..." style="font-weight:700;letter-spacing:2px;" />
-                  <button class="btn btn-green" id="btn-quick-join">เข้าเล่นเลย →</button>
+                <h3>✨ ใส่ Game PIN เพื่อเข้าเล่นเกม</h3>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <input class="input" id="quick-pin-input" inputmode="numeric" maxlength="6" placeholder="กรอก Game PIN 6 หลัก..." style="flex:1;min-width:160px;font-weight:700;letter-spacing:3px;text-align:center;font-size:16px;border-radius:14px;" />
+                  <button class="btn btn-green" id="btn-quick-join" style="border-radius:14px;padding:11px 22px;">🚀 เข้าเล่นเลย</button>
                 </div>
               </div>
             </div>
@@ -274,12 +263,9 @@
         <div class="dashboard-layout">
           <aside class="sidebar">
             <div>
-              <div class="sidebar-brand">
-                <div class="brand-icon">⚡</div>
-                <div>
-                  <div style="font-weight:800;font-size:18px;line-height:1.1;color:#5c469c;">QuizLive</div>
-                  <div style="font-size:11px;color:#6e648a;">Creator Studio</div>
-                </div>
+              <div class="sidebar-brand" style="flex-direction:column;align-items:center;text-align:center;gap:6px;">
+                <img src="./img/hatyai-logo.png" alt="โรงพยาบาลหาดใหญ่" style="height:46px;width:auto;object-fit:contain;" />
+                <div style="font-weight:800;font-size:15.5px;line-height:1.2;color:#1f6f6a;">Emergency Hatyai Quiz</div>
               </div>
 
               <nav class="sidebar-nav">
