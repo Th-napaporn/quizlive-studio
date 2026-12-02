@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>กำลังนำทางไปยัง QuizLive Studio...</title>
+  <script>
+    // Preserve ?pin= query string if redirected on GitHub Pages
+    const search = window.location.search || "";
+    const parts = window.location.pathname.split("/").filter(Boolean);
+    const base = parts.length > 0 ? "/" + parts[0] + "/" : "/";
+    window.location.replace(base + search);
+  </script>
+</head>
+<body></body>
+</html>

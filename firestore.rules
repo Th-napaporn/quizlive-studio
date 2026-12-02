@@ -1,0 +1,504 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — QuizLive Studio
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore data structures:
+//
+// 1. Collection: quizzes/{quizId}
+//    Document ID: auto-generated or client-generated quiz ID
+//    Access: Private to each non-anonymous instructor (owner only)
+//    Fields (all required, no extraneous fields allowed):
+//      - userId: string (1..128, == request.auth.uid, immutable on update)
+//      - title: string (1..300)
+//      - description: string (0..1000)
+//      - questions: list (size <= 200)
+//      - questionCount: int (0..200)
+//      - pdfSlideCount: int (0..200)
+//      - totalSlides: int (1..200)
+//      - createdAt: string (ISO-8601 date string, 19..40, immutable on update)
+//      - updatedAt: string (ISO-8601 date string, 19..40)
+//
+// 2. Collection: media_assets/{assetId}
+//    Document ID: auto-generated or client-generated asset ID
+//    Access: Private fallback asset store for non-anonymous instructor (owner only, immutable)
+//    Fields (all required, no extraneous fields allowed):
+//      - userId: string (1..128, == request.auth.uid)
+//      - name: string (0..200)
+//      - kind: string (in ['image', 'pdf_page'])
+//      - mime: string (1..80)
+//      - dataUrl: string (5..950000, starts with 'data:')
+//      - createdAt: string (ISO-8601 date string, 19..40)
+//
+// 3. Collection: reports/{reportId}
+//    Document ID: auto-generated or client-generated report ID
+//    Access: Private session reports for non-anonymous instructor (owner only, immutable)
+//    Fields (all required, no extraneous fields allowed):
+//      - userId: string (1..128, == request.auth.uid)
+//      - quizId: string (1..128)
+//      - quizTitle: string (0..300)
+//      - pin: string (6 digits, matches '^[0-9]{6}$')
+//      - startedAt: string (ISO-8601 date string, 19..40)
+//      - endedAt: string (ISO-8601 date string, 19..40)
+//      - playerCount: int (0..5000)
+//      - questionCount: int (0..200)
+//      - avgAccuracy: number (0..100)
+//      - leaderboard: list (size <= 500)
+//      - questions: list (size <= 200)
+//
+// 4. Collection: sessions/{pin}
+//    Document ID: 6-digit numeric PIN ('^[0-9]{6}$')
+//    Access:
+//      - get: any authenticated user (including Anonymous players with exact PIN)
+//      - list: non-anonymous Host only (prevents PIN enumeration)
+//      - create/update/delete: non-anonymous Host only
+//    Fields (all required, no extraneous fields allowed):
+//      - pin: string (6 digits, == doc ID, immutable on update)
+//      - hostUid: string (1..128, == request.auth.uid, immutable on update)
+//      - quizId: string (1..128, immutable on update)
+//      - quizTitle: string (0..300)
+//      - state: string (in ['lobby', 'slide', 'question', 'reveal', 'podium']; must be 'lobby' on create)
+//      - currentIndex: int (-1..200)
+//      - totalQuestions: int (0..200)
+//      - questionStartedAtMs: number (0..10000000000000)
+//      - timeLimit: int (0..300)
+//      - currentPublic: map (size <= 40) or null
+//      - questionSummary: map (size <= 40) or null
+//      - leaderboard: list (size <= 500)
+//      - reportId: string (1..128) or null
+//      - createdAt: string (ISO-8601 date string, 19..40, immutable on update)
+//      - updatedAtMs: number (0..10000000000000)
+//
+// 5. Subcollection: sessions/{pin}/players/{playerUid}
+//    Document ID: player's Firebase Auth UID
+//    Access:
+//      - read/delete: parent session Host or the player themselves
+//      - create: authenticated player matching playerUid when parent session exists and state != 'podium'
+//      - update: denied (immutable)
+//    Fields (all required, no extraneous fields allowed):
+//      - uid: string (1..128, == playerUid == request.auth.uid)
+//      - name: string (1..40)
+//      - avatar: string (1..16)
+//      - badgeColor: string (4..20)
+//      - joinedAtMs: number (0..10000000000000)
+//
+// 6. Subcollection: sessions/{pin}/answers/{answerId}
+//    Document ID: '<questionIndex>_<playerUid>' (deterministic, prevents duplicate submissions)
+//    Access:
+//      - get/list: parent session Host or answer owner
+//      - create: registered player in parent session when state == 'question' and questionIndex == currentIndex
+//      - update: denied (immutable)
+//      - delete: parent session Host only
+//    Fields (all required, no extraneous fields allowed):
+//      - uid: string (1..128, == request.auth.uid)
+//      - questionIndex: int (0..200, == parent session currentIndex on create)
+//      - selectedIndices: list (size <= 6, elements are int 0..20)
+//      - answerText: string (0..300)
+//      - submittedAtMs: number (0..10000000000000)
+//      - elapsedSec: number (0..600)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated (including Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller is an authenticated non-anonymous instructor
+    function isNonAnonymous() {
+      return isAuthenticated() &&
+             'firebase' in request.auth.token &&
+             'sign_in_provider' in request.auth.token.firebase &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Check if the authenticated caller matches a specific UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field matches caller on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate no extraneous fields exist (strict schema)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields are untouched on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and character length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Validate 6-digit numeric session PIN
+    function isValidPin(pin) {
+      return pin is string &&
+             pin.size() == 6 &&
+             pin.matches('^[0-9]{6}$');
+    }
+
+    // Validate ISO-8601 date string format with length bound
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*$');
+    }
+
+    // Validate non-negative epoch millisecond timestamp within safe bounds
+    function isValidEpochMs(val) {
+      return val is number &&
+             val >= 0 &&
+             val <= 10000000000000;
+    }
+
+    // Validate list type and maximum size
+    function isValidList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize;
+    }
+
+    // Validate nullable map with maximum key count
+    function isValidNullableMap(val, maxKeys) {
+      return val == null || (val is map && val.size() <= maxKeys);
+    }
+
+    // Validate individual option index inside answer.selectedIndices
+    function isValidSelectedIndex(val) {
+      return val is int && val >= 0 && val <= 20;
+    }
+
+    // Deep inspection of answer.selectedIndices (list of <= 6 valid option indices)
+    function isValidSelectedIndices(arr) {
+      return arr is list &&
+             arr.size() <= 6 &&
+             (arr.size() < 1 || isValidSelectedIndex(arr[0])) &&
+             (arr.size() < 2 || isValidSelectedIndex(arr[1])) &&
+             (arr.size() < 3 || isValidSelectedIndex(arr[2])) &&
+             (arr.size() < 4 || isValidSelectedIndex(arr[3])) &&
+             (arr.size() < 5 || isValidSelectedIndex(arr[4])) &&
+             (arr.size() < 6 || isValidSelectedIndex(arr[5]));
+    }
+
+    // Path helpers for parent session and player checks
+    function sessionPath(pin) {
+      return /databases/$(database)/documents/sessions/$(pin);
+    }
+
+    function playerPath(pin, playerUid) {
+      return /databases/$(database)/documents/sessions/$(pin)/players/$(playerUid);
+    }
+
+    function sessionExists(pin) {
+      return exists(sessionPath(pin));
+    }
+
+    function playerExists(pin, playerUid) {
+      return exists(playerPath(pin, playerUid));
+    }
+
+    // Check if caller is the non-anonymous Host of sessions/{pin}
+    function isSessionHost(pin) {
+      return isNonAnonymous() &&
+             sessionExists(pin) &&
+             get(sessionPath(pin)).data.hostUid == request.auth.uid;
+    }
+
+    // Check if parent session is actively accepting answers for questionIndex
+    function isSessionAcceptingAnswer(pin, questionIndex) {
+      let session = get(sessionPath(pin)).data;
+      return session.state == 'question' &&
+             session.currentIndex == questionIndex;
+    }
+
+    // Check if an answerId strictly matches '<digits>_<callerUid>' without regex interpolation
+    function isOwnAnswerId(answerId) {
+      return isAuthenticated() &&
+             answerId.size() > request.auth.uid.size() + 1 &&
+             answerId.size() <= 135 &&
+             answerId[answerId.size() - request.auth.uid.size() - 1 : answerId.size()] == '_' + request.auth.uid &&
+             answerId[0 : answerId.size() - request.auth.uid.size() - 1].matches('^[0-9]{1,3}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidQuiz(data) {
+      let fields = [
+        'userId', 'title', 'description', 'questions',
+        'questionCount', 'pdfSlideCount', 'totalSlides',
+        'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidString(data.userId, 1, 128) &&
+             isValidString(data.title, 1, 300) &&
+             isValidString(data.description, 0, 1000) &&
+             isValidList(data.questions, 200) &&
+             data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 200 &&
+             data.pdfSlideCount is int && data.pdfSlideCount >= 0 && data.pdfSlideCount <= 200 &&
+             data.totalSlides is int && data.totalSlides >= 1 && data.totalSlides <= 200 &&
+             isValidDateString(data.createdAt) &&
+             isValidDateString(data.updatedAt);
+    }
+
+    function isValidMediaAsset(data) {
+      let fields = ['userId', 'name', 'kind', 'mime', 'dataUrl', 'createdAt'];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidString(data.userId, 1, 128) &&
+             isValidString(data.name, 0, 200) &&
+             data.kind in ['image', 'pdf_page'] &&
+             isValidString(data.mime, 1, 80) &&
+             data.dataUrl is string &&
+             data.dataUrl.size() >= 5 &&
+             data.dataUrl.size() <= 950000 &&
+             data.dataUrl[0:5] == 'data:' &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidReport(data) {
+      let fields = [
+        'userId', 'quizId', 'quizTitle', 'pin',
+        'startedAt', 'endedAt', 'playerCount', 'questionCount',
+        'avgAccuracy', 'leaderboard', 'questions'
+      ];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidString(data.userId, 1, 128) &&
+             isValidString(data.quizId, 1, 128) &&
+             isValidString(data.quizTitle, 0, 300) &&
+             isValidPin(data.pin) &&
+             isValidDateString(data.startedAt) &&
+             isValidDateString(data.endedAt) &&
+             data.playerCount is int && data.playerCount >= 0 && data.playerCount <= 5000 &&
+             data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 200 &&
+             data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100 &&
+             isValidList(data.leaderboard, 500) &&
+             isValidList(data.questions, 200);
+    }
+
+    function isValidSession(data, pin) {
+      let fields = [
+        'pin', 'hostUid', 'quizId', 'quizTitle', 'state',
+        'currentIndex', 'totalQuestions', 'questionStartedAtMs', 'timeLimit',
+        'currentPublic', 'questionSummary', 'leaderboard', 'reportId',
+        'createdAt', 'updatedAtMs'
+      ];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidPin(data.pin) &&
+             data.pin == pin &&
+             isValidString(data.hostUid, 1, 128) &&
+             isValidString(data.quizId, 1, 128) &&
+             isValidString(data.quizTitle, 0, 300) &&
+             data.state in ['lobby', 'slide', 'question', 'reveal', 'podium'] &&
+             data.currentIndex is int && data.currentIndex >= -1 && data.currentIndex <= 200 &&
+             data.totalQuestions is int && data.totalQuestions >= 0 && data.totalQuestions <= 200 &&
+             isValidEpochMs(data.questionStartedAtMs) &&
+             data.timeLimit is int && data.timeLimit >= 0 && data.timeLimit <= 300 &&
+             isValidNullableMap(data.currentPublic, 40) &&
+             isValidNullableMap(data.questionSummary, 40) &&
+             isValidList(data.leaderboard, 500) &&
+             (data.reportId == null || isValidString(data.reportId, 1, 128)) &&
+             isValidDateString(data.createdAt) &&
+             isValidEpochMs(data.updatedAtMs);
+    }
+
+    function isValidPlayer(data, playerUid) {
+      let fields = ['uid', 'name', 'avatar', 'badgeColor', 'joinedAtMs'];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidString(data.uid, 1, 128) &&
+             data.uid == playerUid &&
+             isValidString(data.name, 1, 40) &&
+             isValidString(data.avatar, 1, 16) &&
+             isValidString(data.badgeColor, 4, 20) &&
+             isValidEpochMs(data.joinedAtMs);
+    }
+
+    function isValidAnswer(data) {
+      let fields = [
+        'uid', 'questionIndex', 'selectedIndices',
+        'answerText', 'submittedAtMs', 'elapsedSec'
+      ];
+      return hasOnlyAllowedFields(fields) &&
+             hasRequiredFields(fields) &&
+             isValidString(data.uid, 1, 128) &&
+             data.questionIndex is int && data.questionIndex >= 0 && data.questionIndex <= 200 &&
+             isValidSelectedIndices(data.selectedIndices) &&
+             isValidString(data.answerText, 0, 300) &&
+             isValidEpochMs(data.submittedAtMs) &&
+             data.elapsedSec is number && data.elapsedSec >= 0 && data.elapsedSec <= 600;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Instructor Quizzes (strictly private to non-anonymous owner)
+    match /quizzes/{quizId} {
+      allow read: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+
+      allow create: if isNonAnonymous() &&
+                       isValidQuiz(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid;
+
+      allow update: if isNonAnonymous() &&
+                       resource.data.userId == request.auth.uid &&
+                       isValidQuiz(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['userId', 'createdAt']);
+
+      allow delete: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+    }
+
+    // 2. Fallback Private Media Assets (owner-only, immutable after create)
+    match /media_assets/{assetId} {
+      allow read: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+
+      allow create: if isNonAnonymous() &&
+                       isValidMediaAsset(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid;
+
+      allow update: if false;
+
+      allow delete: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+    }
+
+    // 3. Private Session Reports (owner-only, immutable after create)
+    match /reports/{reportId} {
+      allow read: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+
+      allow create: if isNonAnonymous() &&
+                       isValidReport(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid;
+
+      allow update: if false;
+
+      allow delete: if isNonAnonymous() && resource.data.userId == request.auth.uid;
+    }
+
+    // 4. Live Quiz Sessions (keyed by 6-digit PIN)
+    match /sessions/{pin} {
+      // Any authenticated user (including Anonymous players) can fetch a session if they know its 6-digit PIN
+      allow get: if isAuthenticated() && isValidPin(pin);
+
+      // Only the non-anonymous Host can list their own sessions (prevents PIN enumeration)
+      allow list: if isNonAnonymous() && resource.data.hostUid == request.auth.uid;
+
+      // Only a non-anonymous Host can create a session in initial 'lobby' state
+      allow create: if isNonAnonymous() &&
+                       isValidPin(pin) &&
+                       isValidSession(request.resource.data, pin) &&
+                       request.resource.data.hostUid == request.auth.uid &&
+                       request.resource.data.state == 'lobby';
+
+      // Only the Host can advance/update the session; identity & creation metadata are immutable
+      allow update: if isNonAnonymous() &&
+                       isValidPin(pin) &&
+                       resource.data.hostUid == request.auth.uid &&
+                       isValidSession(request.resource.data, pin) &&
+                       areImmutableFieldsUnchanged(['hostUid', 'pin', 'quizId', 'createdAt']);
+
+      // Only the Host can delete their session
+      allow delete: if isNonAnonymous() &&
+                       isValidPin(pin) &&
+                       resource.data.hostUid == request.auth.uid;
+
+      // 5. Session Players Subcollection
+      match /players/{playerUid} {
+        // Host can read/list all players; a player can read their own record while session exists
+        allow read: if isValidPin(pin) && (
+                         isSessionHost(pin) ||
+                         (isOwner(playerUid) && sessionExists(pin))
+                       );
+
+        // Authenticated player joins with their own UID while session exists and has not reached 'podium'
+        allow create: if isOwner(playerUid) &&
+                         isValidPin(pin) &&
+                         isValidPlayer(request.resource.data, playerUid) &&
+                         uidUnchanged() &&
+                         sessionExists(pin) &&
+                         get(sessionPath(pin)).data.state != 'podium';
+
+        // Player records are immutable after joining
+        allow update: if false;
+
+        // Host can kick/clean up players; a player can leave by deleting their own doc
+        allow delete: if isValidPin(pin) && (
+                           isSessionHost(pin) ||
+                           (isOwner(playerUid) && sessionExists(pin))
+                         );
+      }
+
+      // 6. Session Answers Subcollection
+      match /answers/{answerId} {
+        // Host can fetch any answer; answer owner can fetch their own (including existence check before submit)
+        allow get: if isValidPin(pin) && (
+                        isSessionHost(pin) ||
+                        (isAuthenticated() && sessionExists(pin) && (
+                          (resource != null && resource.data.uid == request.auth.uid) ||
+                          (resource == null && isOwnAnswerId(answerId))
+                        ))
+                      );
+
+        // Host can list all answers; players can only list their own answers (requires where('uid', '==', uid))
+        allow list: if isValidPin(pin) && (
+                         isSessionHost(pin) ||
+                         (isAuthenticated() && sessionExists(pin) && resource.data.uid == request.auth.uid)
+                       );
+
+        // Registered player submits a single deterministic answer for the active question
+        allow create: if isAuthenticated() &&
+                         isValidPin(pin) &&
+                         isValidAnswer(request.resource.data) &&
+                         request.resource.data.uid == request.auth.uid &&
+                         uidUnchanged() &&
+                         answerId == string(request.resource.data.questionIndex) + '_' + request.auth.uid &&
+                         sessionExists(pin) &&
+                         playerExists(pin, request.auth.uid) &&
+                         isSessionAcceptingAnswer(pin, request.resource.data.questionIndex);
+
+        // Answers are immutable after submission
+        allow update: if false;
+
+        // Only the Host can delete answers (e.g., during session cleanup)
+        allow delete: if isValidPin(pin) && isSessionHost(pin);
+      }
+    }
+
+    // 7. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
