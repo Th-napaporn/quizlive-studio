@@ -15,6 +15,21 @@
       .replace(/'/g, "&#39;");
   }
 
+  /**
+   * Enhances YouTube embed URLs on Live Host Screen with Autoplay + Infinite Loop
+   * (muted so Safari/Chrome allow automatic playback without user click).
+   */
+  function buildLiveEmbedUrl(m) {
+    const raw = String(m?.url || "");
+    const ytMatch = raw.match(/youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})/i);
+    if (ytMatch) {
+      const vidId = ytMatch[1];
+      const sep = raw.includes("?") ? "&" : "?";
+      return `${raw}${sep}autoplay=1&mute=1&loop=1&playlist=${vidId}&playsinline=1`;
+    }
+    return raw;
+  }
+
   const HostScreen = {
     session: null,
     pin: null,
@@ -24,6 +39,7 @@
     displayRemaining: 0,
     lastPlayerCount: 0,
     lastStateName: null,
+    lastQuestionIdx: -1,
 
     async start(container, quizId) {
       this.cleanup();
@@ -35,6 +51,7 @@
         this.pin = sess.pin;
         this.lastPlayerCount = 0;
         this.lastStateName = "lobby";
+        this.lastQuestionIdx = -1;
 
         QuizAudio.startBGM("lobby");
         sess.subscribe((snap) => this.onStateUpdate(snap));
@@ -47,10 +64,21 @@
     onStateUpdate(nextState) {
       const prev = this.lastStateName;
       const prevPlayers = this.lastPlayerCount;
+      const prevIdx = this.lastQuestionIdx;
 
       this.state = nextState;
       this.lastStateName = nextState.state;
       this.lastPlayerCount = nextState.player_count || 0;
+      this.lastQuestionIdx = nextState.current_index;
+
+      // Fast in-place update while on the SAME active question so looping videos/iframes NEVER reload!
+      if (prev === "question" && nextState.state === "question" && prevIdx === nextState.current_index) {
+        const counterEl = document.getElementById("host-answered-num");
+        if (counterEl) {
+          counterEl.textContent = `${nextState.answered_count} / ${nextState.player_count}`;
+          return;
+        }
+      }
 
       if (nextState.state === "lobby") {
         if (this.lastPlayerCount > prevPlayers) QuizAudio.join();
@@ -353,15 +381,15 @@
                     ${(q.media || [])
                       .map((m) =>
                         m.kind === "embed"
-                          ? `<iframe src="${escapeHtml(m.url)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+                          ? `<iframe src="${escapeHtml(buildLiveEmbedUrl(m))}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`
                           : m.kind === "video"
-                          ? `<video src="${escapeHtml(m.url)}" controls playsinline loop></video>`
+                          ? `<video src="${escapeHtml(m.url)}" autoplay muted loop playsinline controls></video>`
                           : `<img src="${escapeHtml(m.url)}" alt="media" />`
                       )
                       .join("")}
                   </div>
                   <div class="answer-counter-box">
-                    <div class="answer-counter-num">${s.answered_count} / ${s.player_count}</div>
+                    <div class="answer-counter-num" id="host-answered-num">${s.answered_count} / ${s.player_count}</div>
                     <div style="font-size:13px;color:#6e648a;margin-top:4px;">ตอบแล้ว</div>
                   </div>
                 </div>
