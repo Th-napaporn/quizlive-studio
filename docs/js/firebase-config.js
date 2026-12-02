@@ -10,12 +10,12 @@
  *    มาแทนที่ด้านล่างนี้ แล้ว Commit & Push ขึ้น GitHub ได้เลยครับ!
  */
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID",
+apiKey: "AIzaSyAAIC9wn2z_g87VfSl-3hBgZfyYNE4emdA",
+  authDomain: "quizlive-studio.firebaseapp.com",
+  projectId: "quizlive-studio",
+  storageBucket: "quizlive-studio.firebasestorage.app",
+  messagingSenderId: "243629937464",
+  appId: "1:243629937464:web:3b459741551ceb676627cd"
 };
 
 /**
