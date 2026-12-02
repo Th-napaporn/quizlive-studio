@@ -237,95 +237,140 @@ button {
 }
 
 /* ==========================================================================
-   Landing / Auth Screen (Clean White Background + Cute Pastel Accents)
+   Kahoot-Style Landing Page (White + Cute Pastel Geometric Shapes + Top Auth)
    ========================================================================== */
 
 .auth-page {
   min-height: 100vh;
   background: #ffffff;
   background-image:
-    radial-gradient(circle at 12% 16%, rgba(168, 240, 220, 0.34) 0%, transparent 32%),
-    radial-gradient(circle at 88% 14%, rgba(255, 202, 163, 0.32) 0%, transparent 30%),
-    radial-gradient(circle at 84% 86%, rgba(255, 184, 208, 0.3) 0%, transparent 32%),
-    radial-gradient(circle at 16% 84%, rgba(168, 220, 255, 0.28) 0%, transparent 30%);
+    radial-gradient(circle at 12% 18%, rgba(168, 240, 220, 0.32) 0%, transparent 34%),
+    radial-gradient(circle at 88% 16%, rgba(255, 202, 163, 0.30) 0%, transparent 32%),
+    radial-gradient(circle at 82% 86%, rgba(255, 184, 208, 0.30) 0%, transparent 34%),
+    radial-gradient(circle at 18% 84%, rgba(168, 220, 255, 0.28) 0%, transparent 32%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 28px 20px;
   position: relative;
   overflow: hidden;
 }
 
-.auth-bg-shape {
+/* Iconic Kahoot-inspired Giant Soft Pastel Background Shapes */
+.kahoot-geo-circle {
   position: absolute;
+  width: 520px;
+  height: 520px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(168, 240, 220, 0.26), rgba(255, 202, 163, 0.22));
+  background: linear-gradient(135deg, rgba(168, 240, 220, 0.32), rgba(168, 220, 255, 0.25));
+  top: -110px;
+  right: -130px;
   pointer-events: none;
+  z-index: 0;
 }
 
-.auth-wrapper {
+.kahoot-geo-square {
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  border-radius: 64px;
+  transform: rotate(32deg);
+  background: linear-gradient(135deg, rgba(255, 202, 163, 0.28), rgba(255, 184, 208, 0.28));
+  bottom: -150px;
+  left: -130px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Top Bar with Sign in / Sign up on the right */
+.kahoot-topbar {
   position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 940px;
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 28px;
-  align-items: stretch;
+  z-index: 10;
+  height: 68px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  border-bottom: 1.5px solid #edf7f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }
 
-@media (max-width: 820px) {
-  .auth-wrapper {
-    grid-template-columns: 1fr;
+.kahoot-topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 16.5px;
+  color: #1f6f6a;
+}
+
+.kahoot-topbar-brand img {
+  height: 34px;
+  width: auto;
+  object-fit: contain;
+}
+
+.kahoot-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .kahoot-topbar {
+    padding: 0 14px;
+  }
+  .kahoot-topbar-brand span {
+    display: none;
   }
 }
 
-.auth-hero-card {
-  background: #ffffff;
-  border: 2.5px solid #e4f6f2;
-  border-radius: 30px;
-  padding: 36px 30px;
-  color: var(--text-main);
+/* Center Stage: Floating Transparent Logo + Title + Compact Kahoot PIN Card */
+.kahoot-center-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 28px 20px 36px;
   text-align: center;
-  gap: 18px;
-  box-shadow: 0 16px 40px rgba(87, 196, 181, 0.14);
 }
 
 .hospital-hero-logo {
-  width: 215px;
-  max-width: 78%;
+  width: 225px;
+  max-width: 72vw;
   height: auto;
   object-fit: contain;
   display: block;
-  margin: 0 auto 2px;
+  margin: 0 auto 10px;
+  background: transparent;
+  filter: drop-shadow(0 6px 14px rgba(31, 111, 106, 0.12));
   transition: transform 0.25s ease;
 }
 
 .hospital-hero-logo:hover {
-  transform: scale(1.03);
+  transform: translateY(-2px) scale(1.03);
 }
 
 .cute-dept-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #fff1e6, #ffe8f1);
+  background: rgba(255, 245, 238, 0.92);
   color: #b85d38;
   border: 1.5px solid #ffd7ba;
-  padding: 5px 16px;
+  padding: 4px 16px;
   border-radius: 99px;
   font-size: 13px;
   font-weight: 600;
+  margin-bottom: 10px;
 }
 
 .cute-app-title {
-  margin: 0;
-  font-size: 31px;
+  margin: 0 0 22px;
+  font-size: clamp(28px, 4vw, 38px);
   font-weight: 800;
   line-height: 1.2;
   background: linear-gradient(135deg, #1f7a73 0%, #44b5a7 55%, #f59356 100%);
@@ -335,34 +380,96 @@ button {
   letter-spacing: -0.3px;
 }
 
-.cute-app-sub {
-  margin: -8px 0 4px;
-  font-size: 14px;
-  color: var(--text-muted);
+/* Iconic Compact Centered PIN Card (Like kahoot.it) */
+.kahoot-pin-card {
+  width: min(370px, 92vw);
+  background: #ffffff;
+  border: 2.5px solid #e4f6f2;
+  border-radius: 24px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 18px 42px rgba(87, 196, 181, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.join-quick-box {
-  width: 100%;
-  background: linear-gradient(135deg, #f3fcf9 0%, #fff7f0 100%);
-  border: 2px dashed #9ee2d4;
-  border-radius: 22px;
-  padding: 20px 18px;
-  margin-top: 6px;
-}
-
-.join-quick-box h3 {
-  margin: 0 0 12px;
-  font-size: 15.5px;
+.kahoot-pin-label {
+  font-size: 15px;
   font-weight: 700;
   color: #1f6f6a;
+  text-align: center;
+}
+
+.kahoot-pin-input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #d7efe9;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 3px;
+  color: #1f6f6a;
+  background: #f9fefd;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.kahoot-pin-input::placeholder {
+  letter-spacing: 0.5px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #93aba7;
+}
+
+.kahoot-pin-input:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--purple-700);
+  box-shadow: 0 0 0 4px rgba(87, 196, 181, 0.22);
+}
+
+.kahoot-join-btn {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #57cfa2 0%, #44b5a7 100%);
+  box-shadow: 0 5px 0 #2f8f7f;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.kahoot-join-btn:hover {
+  filter: brightness(1.04);
+}
+
+.kahoot-join-btn:active {
+  transform: translateY(2px);
+}
+
+.kahoot-footer {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 14px 20px 20px;
+  font-size: 12.5px;
+  color: #7c969a;
+}
+
+/* Auth Modal Dialog (Sign in / Sign up from Top Bar) */
+dialog.auth-modal-dialog {
+  width: min(460px, 94vw);
+  border-radius: 26px;
+  border: 2.5px solid #e4f6f2;
 }
 
 .auth-card {
   background: #ffffff;
-  border: 2.5px solid #f5eafd;
-  border-radius: 30px;
-  padding: 34px 30px;
-  box-shadow: 0 16px 40px rgba(181, 142, 248, 0.12);
+  border: 2.5px solid #e4f6f2;
+  border-radius: 26px;
+  padding: 28px 26px;
+  box-shadow: var(--shadow-lg);
 }
 
 .auth-tabs {

@@ -144,39 +144,69 @@
         </div>`;
     },
 
-    renderAuth(errorMsg = "") {
+    renderAuth(errorMsg = "", openModal = false) {
       const isReg = this.authMode === "register";
       this.root.innerHTML = `
         <div class="auth-page">
-          <div class="auth-bg-shape" style="width:420px;height:420px;top:-120px;left:-100px;"></div>
-          <div class="auth-bg-shape" style="width:320px;height:320px;bottom:-80px;right:-60px;"></div>
+          <div class="kahoot-geo-circle"></div>
+          <div class="kahoot-geo-square"></div>
 
-          <div class="auth-wrapper">
-            <div class="auth-hero-card">
-              <img src="./img/hatyai-logo.png" alt="ตราโรงพยาบาลหาดใหญ่" class="hospital-hero-logo" />
-              <div class="cute-dept-pill">🩺 กลุ่มงานเวชศาสตร์ฉุกเฉิน โรงพยาบาลหาดใหญ่</div>
-              <h1 class="cute-app-title">Emergency Hatyai Quiz</h1>
-
-              <div class="join-quick-box">
-                <h3>✨ ใส่ Game PIN เพื่อเข้าเล่นเกม</h3>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                  <input class="input" id="quick-pin-input" inputmode="numeric" maxlength="6" placeholder="กรอก Game PIN 6 หลัก..." style="flex:1;min-width:160px;font-weight:700;letter-spacing:3px;text-align:center;font-size:16px;border-radius:14px;" />
-                  <button class="btn btn-green" id="btn-quick-join" style="border-radius:14px;padding:11px 22px;">🚀 เข้าเล่นเลย</button>
-                </div>
-              </div>
+          <!-- Top Bar: Sign in / Sign up -->
+          <header class="kahoot-topbar">
+            <div class="kahoot-topbar-brand">
+              <img src="./img/hatyai-logo.png?v=4" alt="โรงพยาบาลหาดใหญ่" />
+              <span>Emergency Hatyai Quiz</span>
             </div>
+            <div class="kahoot-topbar-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-open-signin" style="border-radius:99px;padding:8px 18px;">
+                🔐 Sign in
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-open-signup" style="border-radius:99px;padding:8px 18px;">
+                ✨ Sign up
+              </button>
+            </div>
+          </header>
 
-            <div class="auth-card">
+          <!-- Kahoot-Style Centered PIN Entry Stage -->
+          <main class="kahoot-center-stage">
+            <img src="./img/hatyai-logo.png?v=4" alt="ตราโรงพยาบาลหาดใหญ่" class="hospital-hero-logo" />
+            <div class="cute-dept-pill">🩺 กลุ่มงานเวชศาสตร์ฉุกเฉิน โรงพยาบาลหาดใหญ่</div>
+            <h1 class="cute-app-title">Emergency Hatyai Quiz</h1>
+
+            <div class="kahoot-pin-card">
+              <div class="kahoot-pin-label">รหัส PIN</div>
+              <input
+                class="kahoot-pin-input"
+                id="quick-pin-input"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="กรอกรหัส PIN 6 หลัก"
+                autocomplete="off"
+              />
+              <button type="button" class="kahoot-join-btn" id="btn-quick-join">
+                🚀 เข้าร่วม
+              </button>
+            </div>
+          </main>
+
+          <footer class="kahoot-footer">
+            กลุ่มงานเวชศาสตร์ฉุกเฉิน โรงพยาบาลหาดใหญ่ • Emergency Hatyai Quiz
+          </footer>
+
+          <!-- Sign in / Sign up Modal Dialog (for Instructors) -->
+          <dialog id="auth-dialog" class="ql-modal auth-modal-dialog">
+            <div class="modal-header">
+              <h2>${isReg ? "✨ สมัครสมาชิกผู้สอน (Sign up)" : "🔐 เข้าสู่ระบบผู้สอน (Sign in)"}</h2>
+              <button type="button" id="btn-close-auth-dialog" style="color:#fff;font-size:20px;padding:4px 8px;">✕</button>
+            </div>
+            <div class="modal-body">
               <div class="auth-tabs">
-                <button class="auth-tab ${!isReg ? "active" : ""}" id="tab-login">เข้าสู่ระบบ (Login)</button>
-                <button class="auth-tab ${isReg ? "active" : ""}" id="tab-register">สมัครสมาชิกใหม่</button>
+                <button type="button" class="auth-tab ${!isReg ? "active" : ""}" id="tab-login">Sign in (เข้าสู่ระบบ)</button>
+                <button type="button" class="auth-tab ${isReg ? "active" : ""}" id="tab-register">Sign up (สมัครใหม่)</button>
               </div>
 
-              <h2 style="margin:0 0 6px;font-size:21px;color:#2d234a;">
-                ${isReg ? "สร้างบัญชีผู้สอนใหม่" : "เข้าสู่ระบบผู้สอน"}
-              </h2>
-              <p style="margin:0 0 16px;font-size:13.5px;color:#6e648a;">
-                คำถามและรายงานทั้งหมดเก็บแยกเฉพาะบัญชีของคุณบน Firebase ผู้อื่นไม่สามารถมองเห็นได้
+              <p style="margin:0 0 16px;font-size:13.5px;color:#6c8489;text-align:center;">
+                คำถามและรายงานทั้งหมดเก็บแยกเฉพาะบัญชีของคุณเท่านั้น
               </p>
 
               ${errorMsg ? `<div class="error-box">⚠️ ${escapeHtml(errorMsg)}</div>` : ""}
@@ -185,7 +215,7 @@
                 <span>🔵</span><span>เข้าสู่ระบบด้วย Google</span>
               </button>
 
-              <div style="text-align:center;font-size:12.5px;color:#8e83ab;margin-bottom:14px;">— หรือใช้ Email & Password —</div>
+              <div style="text-align:center;font-size:12.5px;color:#8ea5a9;margin-bottom:14px;">— หรือใช้ Email & Password —</div>
 
               <form id="auth-form">
                 ${
@@ -209,26 +239,47 @@
                 </button>
               </form>
             </div>
-          </div>
+          </dialog>
         </div>`;
 
-      document.getElementById("tab-login").addEventListener("click", () => { this.authMode = "login"; this.renderAuth(); });
-      document.getElementById("tab-register").addEventListener("click", () => { this.authMode = "register"; this.renderAuth(); });
+      const dlg = document.getElementById("auth-dialog");
+      const showAuthDialog = (mode) => {
+        if (this.authMode !== mode) {
+          this.authMode = mode;
+          this.renderAuth("", true);
+          return;
+        }
+        if (dlg && !dlg.open) dlg.showModal();
+      };
+
+      document.getElementById("btn-open-signin").addEventListener("click", () => showAuthDialog("login"));
+      document.getElementById("btn-open-signup").addEventListener("click", () => showAuthDialog("register"));
+      document.getElementById("btn-close-auth-dialog").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+
+      document.getElementById("tab-login").addEventListener("click", () => { this.authMode = "login"; this.renderAuth("", true); });
+      document.getElementById("tab-register").addEventListener("click", () => { this.authMode = "register"; this.renderAuth("", true); });
 
       const quickJoin = () => {
         const pin = (document.getElementById("quick-pin-input").value || "").replace(/\D/g, "");
         this.navigate("play", { pin });
       };
       document.getElementById("btn-quick-join").addEventListener("click", quickJoin);
+      document.getElementById("quick-pin-input").addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+      });
       document.getElementById("quick-pin-input").addEventListener("keydown", (e) => { if (e.key === "Enter") quickJoin(); });
 
       document.getElementById("btn-google-login").addEventListener("click", async () => {
         try {
           this.user = await window.FB.loginWithGoogle();
+          if (dlg.open) dlg.close();
           this.toast(`ยินดีต้อนรับคุณ ${this.user.display_name}!`, "success");
           this.navigate("library");
         } catch (err) {
-          this.renderAuth(err.message);
+          this.renderAuth(err.message, true);
         }
       });
 
@@ -242,12 +293,17 @@
           this.user = isReg
             ? await window.FB.register(email, password, display_name)
             : await window.FB.login(email, password);
+          if (dlg.open) dlg.close();
           this.toast(`ยินดีต้อนรับคุณ ${this.user.display_name}!`, "success");
           this.navigate("library");
         } catch (err) {
-          this.renderAuth(err.message);
+          this.renderAuth(err.message, true);
         }
       });
+
+      if ((openModal || errorMsg) && dlg && !dlg.open) {
+        dlg.showModal();
+      }
     },
 
     async logout() {
